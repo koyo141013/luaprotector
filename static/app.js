@@ -88,6 +88,23 @@ function downloadOutput() {
 }
 
 // ===== 스크립트 관리 탭 =====
+// 원본 코드 작성 → 자동 난독화(VM+암호화) → 저장
+async function createScript() {
+    const id = document.getElementById("ns_id").value.trim();
+    const code = document.getElementById("ns_code").value;
+    if (!id || !code.trim()) { msg("ns_msg", "ID랑 코드 둘 다 입력해줘", false); return; }
+    msg("ns_msg", "난독화 중...", true);
+    const res = await api("/api/scripts/obfuscate", "POST", { id: id, code: code });
+    if (res.ok) {
+        msg("ns_msg", "저장됨: " + res.id + ".lua (" + res.size + " B, 자동 난독화 완료)", true);
+        document.getElementById("ns_code").value = "";
+        document.getElementById("ns_id").value = "";
+        loadScriptsTab();
+    } else {
+        msg("ns_msg", "실패: " + res.error, false);
+    }
+}
+
 async function loadScriptsTab() {
     const res = await api("/api/scripts", "GET");
     const tb = document.querySelector("#scripttable tbody");

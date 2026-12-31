@@ -966,7 +966,7 @@ def _insert_nops(fs, rate):
 import re as _re
 
 # 랜덤화할 VM 내부 구조 이름들 (의미 없는 짧은 이름으로 치환)
-_STRUCT = ["exec", "code", "RU8", "ENV", "op", "DS", "RD", "BF", "PR", "OM",
+_STRUCT = ["exec", "code", "RU8", "ENV", "op", "DS", "RD", "BF", "PR", "OM", "RM",
            "up", "S", "sp", "ip", "L", "K", "M", "A", "B"]
 
 
@@ -1041,13 +1041,16 @@ def emit_program(compiler, remap, A, B, skey, heavy=True):
         parts.append('PR[%d]={c=BF("%s"),k={%s},n=%d,p=%d,u={%s}}'
                      % (i + 1, bs, k, fs.maxlocals, fs.params, u))
 
-    om = ",".join("[%d]=%d" % (remap[i], i) for i in range(1, 45))
+    # 옵코드 맵을 정적 테이블이 아니라 런타임에 재구성 (암호화된 배열 -> 루프)
+    rmkey = _random.randint(1, 200)
+    rm = ",".join(str((remap[i] + rmkey) % 256) for i in range(1, 45))
 
     sc = []
     sc.append("local M=%d local A=%d local B=%d" % (M_MOD, A, B))
     sc.append("local BF=%s and %s.fromstring or function(s) return {s} end" % (nbuffer, nbuffer))
     sc.append("local RU8=%s and %s.readu8 or function(b,o) return string.byte(b[1],o+1) end" % (nbuffer, nbuffer))
-    sc.append("local OM={%s}" % om)
+    sc.append("local RM={%s}" % rm)
+    sc.append("local OM={} for i=1,#RM do OM[(RM[i]-%d)%%256]=i end" % rmkey)
     sc.append("local function DS(t) local r={} for i=1,#t do r[i]=%s((t[i]-%d)%%256) end return %s(r) end"
               % (nchar, skey, nconcat))
     sc.append("local PR={}")

@@ -132,6 +132,28 @@ def api_scripts_save():
     return jsonify(ok=True, id=sid)
 
 
+@app.route("/api/scripts/obfuscate", methods=["POST"])
+def api_scripts_obfuscate():
+    """원본 코드를 받아 자동으로 난독화(VM+암호화)해서 저장."""
+    data = request.get_json(force=True)
+    sid = "".join(c for c in data.get("id", "") if c.isalnum() or c in "_-")
+    code = data.get("code", "")
+    if not sid:
+        return jsonify(ok=False, error="스크립트 ID가 올바르지 않아 (영문/숫자/_/-)")
+    if not code.strip():
+        return jsonify(ok=False, error="코드가 비어있어")
+    try:
+        result = vm_obfuscator.vm_obfuscate(code)   # VM 난독화
+        result = antitamper.wrap(result)            # 암호화 + 안티탬퍼
+    except vm_obfuscator.VMError as e:
+        return jsonify(ok=False, error="VM 모드가 지원하지 않는 문법: %s" % e)
+    except Exception as e:
+        return jsonify(ok=False, error=str(e))
+    with open(os.path.join(SCRIPTS_DIR, sid + ".lua"), "w", encoding="utf-8") as f:
+        f.write(result)
+    return jsonify(ok=True, id=sid, size=len(result.encode("utf-8")))
+
+
 @app.route("/api/scripts/<sid>", methods=["DELETE"])
 def api_scripts_del(sid):
     path = os.path.join(SCRIPTS_DIR, os.path.basename(sid) + ".lua")
