@@ -6,7 +6,7 @@ document.querySelectorAll(".tab").forEach(function (t) {
         t.classList.add("active");
         document.getElementById("tab-" + t.dataset.tab).classList.add("active");
         if (t.dataset.tab === "keys") { loadKeys(); fillScriptSelect(); }
-        if (t.dataset.tab === "obf") loadScripts();
+        if (t.dataset.tab === "scripts") loadScriptsTab();
     };
 });
 
@@ -57,7 +57,7 @@ async function saveScript() {
     const id = document.getElementById("save_id").value.trim();
     if (!code.trim()) { msg("obf_msg", "먼저 난독화 실행 ㄱㄱ", false); return; }
     const res = await api("/api/scripts", "POST", { id: id, code: code });
-    if (res.ok) { msg("obf_msg", "서버에 저장됨: scripts/" + res.id + ".lua", true); loadScripts(); }
+    if (res.ok) { msg("obf_msg", "서버에 저장됨: scripts/" + res.id + ".lua ('스크립트 관리' 탭에서 확인)", true); loadScriptsTab(); }
     else msg("obf_msg", "저장 실패: " + res.error, false);
 }
 
@@ -87,23 +87,42 @@ function downloadOutput() {
     URL.revokeObjectURL(a.href);
 }
 
-// 저장된 스크립트 목록
-async function loadScripts() {
+// ===== 스크립트 관리 탭 =====
+async function loadScriptsTab() {
     const res = await api("/api/scripts", "GET");
-    const box = document.getElementById("scriptlist");
+    const tb = document.querySelector("#scripttable tbody");
+    tb.innerHTML = "";
+    document.getElementById("scount").textContent = res.ok ? "(" + res.scripts.length + "개)" : "";
     if (!res.ok || res.scripts.length === 0) {
-        box.innerHTML = "<span style='color:var(--sub)'>저장된 스크립트 없음</span>";
+        tb.innerHTML = "<tr><td colspan='3' style='color:var(--sub)'>저장된 스크립트 없음 — '난독화' 탭에서 저장하세요</td></tr>";
         return;
     }
-    box.innerHTML = res.scripts.map(s =>
-        "<span class='chip'>" + s + ".lua" +
-        "<button onclick=\"delScript('" + s + "')\">✕</button></span>").join("");
+    const origin = window.location.origin;
+    res.scripts.forEach(function (s) {
+        const tr = document.createElement("tr");
+        tr.innerHTML =
+            "<td class='key'>" + s + ".lua</td>" +
+            "<td style='color:var(--sub);font-size:12px'>" + origin + "/verify?id=" + s + "</td>" +
+            "<td style='white-space:nowrap'>" +
+              "<button class='rst' onclick=\"loaderFor('" + s + "')\">로더 생성</button>" +
+              "<button class='del' onclick=\"delScriptTab('" + s + "')\">삭제</button>" +
+            "</td>";
+        tb.appendChild(tr);
+    });
 }
 
-async function delScript(sid) {
+async function delScriptTab(sid) {
     if (!confirm(sid + ".lua 삭제?")) return;
     const res = await api("/api/scripts/" + sid, "DELETE");
-    if (res.ok) loadScripts();
+    if (res.ok) { msg("scripts_msg", "삭제됨: " + sid + ".lua", true); loadScriptsTab(); }
+    else msg("scripts_msg", "삭제 실패: " + res.error, false);
+}
+
+// 이 스크립트로 로더 바로 생성 (로더 탭으로 이동 + 프리필)
+function loaderFor(sid) {
+    document.querySelector(".tab[data-tab=loader]").click();
+    document.getElementById("l_id").value = sid;
+    makeLoader();
 }
 
 // 키 발급용 스크립트 드롭다운 채우기
@@ -185,6 +204,5 @@ function escapeHtml(s) {
         ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 }
 
-// 서버주소 자동 채움 + 첫 로딩
+// 서버주소 자동 채움
 document.getElementById("l_server").value = window.location.origin;
-loadScripts();

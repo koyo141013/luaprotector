@@ -18,6 +18,7 @@
 
     <nav class="tabs">
         <button class="tab active" data-tab="obf">난독화</button>
+        <button class="tab" data-tab="scripts">스크립트 관리</button>
         <button class="tab" data-tab="keys">키 관리</button>
         <button class="tab" data-tab="loader">로더 생성</button>
     </nav>
@@ -59,11 +60,23 @@
                 <button class="accent" onclick="runObfuscate()">🔒 난독화 실행</button>
             </div>
             <div id="obf_msg" class="msg"></div>
+        </section>
 
-            <div class="card" style="margin-top:16px">
-                <h3>서버에 저장된 스크립트 <button class="ghost small" onclick="loadScripts()">↻ 새로고침</button></h3>
-                <div id="scriptlist" class="scriptlist"></div>
+        <!-- ===== 스크립트 관리 ===== -->
+        <section id="tab-scripts" class="panel">
+            <div class="card">
+                <h3>서버에 저장된 스크립트
+                    <button class="ghost small" onclick="loadScriptsTab()">↻ 새로고침</button>
+                    <span id="scount" class="scount"></span>
+                </h3>
+                <table id="scripttable">
+                    <thead>
+                        <tr><th>스크립트 ID</th><th>인증 URL (/verify)</th><th></th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
             </div>
+            <div id="scripts_msg" class="msg"></div>
         </section>
 
         <!-- ===== 키 관리 ===== -->

@@ -837,7 +837,14 @@ def lua_str_literal(s):
 def emit_const(c, skey):
     kind = c[0]
     if kind == "n":
-        return c[1]
+        s = c[1]
+        # 평범한 정수 상수는 계산식으로 숨김 (100 -> (31283+-31183))
+        if s.isdigit():
+            n = int(s)
+            if n < 2 ** 31:
+                a = _random.randint(-99999, 99999)
+                return "(%d+%d)" % (a, n - a)
+        return s
     if kind == "s":
         # 문자열 상수도 바이트 배열로 암호화 -> DS() 로 복호화
         nums = [(b + skey) % 256 for b in c[1].encode("utf-8")]
@@ -1063,7 +1070,7 @@ def emit_program(compiler, remap, A, B, skey, heavy=True):
 
     # 가짜 함수들을 최상위 스코프에 흩뿌림 (절대 호출 안 됨, 분석 교란용)
     if heavy:
-        decoys = _gen_decoys(used, _random.randint(10, 16))
+        decoys = _gen_decoys(used, _random.randint(16, 26))
         exec_i = next(i for i, l in enumerate(sc) if "(pid,up,args,nargs)" in l)
         for d in decoys:
             p = _random.randint(5, exec_i)

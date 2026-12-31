@@ -82,6 +82,7 @@ td.key{font-family:"Consolas",monospace;color:var(--accent)}
 .del{background:#3a2330;color:#ff7a90;border:none;border-radius:6px;padding:5px 10px;cursor:pointer;font-size:12px}
 .rst{background:var(--box);color:var(--sub);border:1px solid var(--line);border-radius:6px;padding:5px 10px;cursor:pointer;font-size:12px;margin-right:6px}
 
+.scount{color:var(--sub);font-size:13px;font-weight:400}
 .scriptlist{display:flex;flex-wrap:wrap;gap:8px}
 .chip{background:var(--box);border:1px solid var(--line);border-radius:16px;
     padding:6px 8px 6px 12px;font-size:13px;display:inline-flex;align-items:center;gap:8px}
