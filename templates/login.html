@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuaProtector · 로그인</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <style>
+        .login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center}
+        .login-card{background:var(--panel);border:1px solid var(--line);border-radius:14px;
+            padding:32px 30px;width:340px;text-align:center}
+        .login-card .logo{font-size:40px}
+        .login-card h1{color:var(--accent);font-size:22px;margin:6px 0 4px}
+        .login-card p{color:var(--sub);font-size:13px;margin-bottom:20px}
+        .login-card input{width:100%;margin-bottom:12px}
+        .login-card button{width:100%}
+        .err{color:#ff7a90;font-size:13px;margin-bottom:12px}
+    </style>
+</head>
+<body>
+    <div class="login-wrap">
+        <form class="login-card" method="POST">
+            <div class="logo">🛡</div>
+            <h1>LuaProtector</h1>
+            <p>관리자 로그인</p>
+            {% if error %}<div class="err">{{ error }}</div>{% endif %}
+            <input class="inp" type="password" name="pw" placeholder="비밀번호" autofocus>
+            <button class="accent" type="submit">로그인</button>
+        </form>
+    </div>
+</body>
+</html>

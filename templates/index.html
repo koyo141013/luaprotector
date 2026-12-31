@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuaProtector</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header>
+        <div class="brand">
+            <span class="logo">🛡</span>
+            <span class="title">LuaProtector</span>
+            <span class="sub">Lua / Luau 스크립트 보호기</span>
+        </div>
+        <a href="/logout" class="logout">로그아웃</a>
+    </header>
+
+    <nav class="tabs">
+        <button class="tab active" data-tab="obf">난독화</button>
+        <button class="tab" data-tab="keys">키 관리</button>
+        <button class="tab" data-tab="loader">로더 생성</button>
+    </nav>
+
+    <main>
+        <!-- ===== 난독화 ===== -->
+        <section id="tab-obf" class="panel active">
+            <div class="card options">
+                <h3>옵션</h3>
+                <div class="opt-grid">
+                    <label><input type="checkbox" id="o_enc_strings" checked> 문자열 암호화</label>
+                    <label><input type="checkbox" id="o_obf_numbers" checked> 숫자 난독화</label>
+                    <label><input type="checkbox" id="o_strip_comments" checked> 주석 제거</label>
+                    <label><input type="checkbox" id="o_minify" checked> 미니파이</label>
+                    <label><input type="checkbox" id="o_junk" checked> 쓰레기 코드</label>
+                    <label><input type="checkbox" id="o_antitamper" checked> 안티 탬퍼</label>
+                    <label class="strong"><input type="checkbox" id="o_vm"> VM 난독화 (최강)</label>
+                </div>
+            </div>
+
+            <div class="split">
+                <div class="col">
+                    <div class="col-head">원본 코드</div>
+                    <textarea id="input" spellcheck="false" placeholder="여기에 Lua 코드를 붙여넣어"></textarea>
+                </div>
+                <div class="col">
+                    <div class="col-head">난독화 결과 <span id="sizeinfo" class="sizeinfo"></span></div>
+                    <textarea id="output" spellcheck="false" readonly></textarea>
+                </div>
+            </div>
+
+            <div class="actions">
+                <input type="file" id="fileinput" accept=".lua,.txt" style="display:none" onchange="openFile(event)">
+                <button class="ghost" onclick="document.getElementById('fileinput').click()">📂 파일 열기</button>
+                <button class="ghost" onclick="copyText('output')">📋 복사</button>
+                <button class="ghost" onclick="downloadOutput()">⬇ 다운로드</button>
+                <input id="save_id" class="inp" placeholder="스크립트 ID" value="my_script">
+                <button class="ghost" onclick="saveScript()">💾 서버에 저장</button>
+                <button class="accent" onclick="runObfuscate()">🔒 난독화 실행</button>
+            </div>
+            <div id="obf_msg" class="msg"></div>
+
+            <div class="card" style="margin-top:16px">
+                <h3>서버에 저장된 스크립트 <button class="ghost small" onclick="loadScripts()">↻ 새로고침</button></h3>
+                <div id="scriptlist" class="scriptlist"></div>
+            </div>
+        </section>
+
+        <!-- ===== 키 관리 ===== -->
+        <section id="tab-keys" class="panel">
+            <div class="card">
+                <h3>새 키 발급</h3>
+                <div class="row">
+                    <input id="k_days" class="inp" type="number" value="30" title="유효기간(일), 0이면 무제한">
+                    <span class="hint">일 (0=무제한)</span>
+                    <select id="k_script" class="inp" title="이 키로만 쓸 스크립트">
+                        <option value="">전체 스크립트</option>
+                    </select>
+                    <input id="k_note" class="inp grow" placeholder="메모 (예: 친구A)">
+                    <button class="accent" onclick="addKey()">+ 발급</button>
+                </div>
+            </div>
+            <div class="card">
+                <h3>발급된 키 <button class="ghost small" onclick="loadKeys()">↻ 새로고침</button></h3>
+                <table id="keytable">
+                    <thead>
+                        <tr><th>키</th><th>남은기간</th><th>기기</th><th>스크립트</th><th>사용</th><th>메모</th><th></th></tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+            <div id="keys_msg" class="msg"></div>
+        </section>
+
+        <!-- ===== 로더 생성 ===== -->
+        <section id="tab-loader" class="panel">
+            <div class="card">
+                <h3>키 시스템 로더 생성</h3>
+                <div class="row">
+                    <label class="lbl">서버 주소</label>
+                    <input id="l_server" class="inp grow" placeholder="자동">
+                </div>
+                <div class="row">
+                    <label class="lbl">스크립트 ID</label>
+                    <input id="l_id" class="inp grow" value="my_script">
+                </div>
+                <div class="row">
+                    <button class="accent" onclick="makeLoader()">⚙ 로더 생성</button>
+                    <button class="ghost" onclick="copyText('loader_out')">📋 복사</button>
+                </div>
+            </div>
+            <textarea id="loader_out" class="loaderbox" spellcheck="false" readonly
+                      placeholder="생성된 로더가 여기에 — KEY 부분에 발급받은 키를 넣어 배포"></textarea>
+        </section>
+    </main>
+
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>

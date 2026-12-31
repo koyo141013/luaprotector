@@ -1,0 +1,14 @@
+# Render.com 원클릭 배포 설정 (Blueprint)
+# GitHub repo 연결 후 "New > Blueprint" 하면 이 파일대로 자동 배포됨.
+services:
+  - type: web
+    name: luaprotector
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: waitress-serve --host=0.0.0.0 --port=$PORT webserver:app
+    envVars:
+      - key: LUAPROTECTOR_PASSWORD
+        sync: false          # 배포 시 직접 입력 (관리자 비밀번호)
+      - key: PYTHON_VERSION
+        value: "3.12.0"

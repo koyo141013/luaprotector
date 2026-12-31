@@ -1,0 +1,71 @@
+==================================================
+  GitHub 업로드 → 사이트 24시간 공개 가이드
+==================================================
+
+흐름:  내 코드를 GitHub에 올림 → Render가 GitHub에서 가져가 자동 배포
+       → 공짜 주소로 전세계 공개 → (원하면) eu.org 도메인 씌움
+
+이 폴더엔 배포에 필요한 파일이 이미 다 들어있음:
+  requirements.txt  (필요한 패키지)
+  render.yaml       (Render 자동배포 설정)
+  Procfile          (시작 명령)
+  .gitignore        (비밀파일 업로드 방지)
+
+
+##################################################
+# 1단계 — GitHub에 코드 올리기
+##################################################
+
+[방법 A] 웹에서 드래그&드롭 (git 몰라도 됨) ★추천
+  1) github.com 가입/로그인
+  2) 오른쪽 위 + → New repository
+  3) 이름: luaprotector, Public 선택, Create
+  4) "uploading an existing file" 클릭
+  5) LuaProtector 폴더 안의 파일들을 전부 드래그해서 올림
+     (주의: keys.json, .secret 는 올리지 말 것 — .gitignore가 막아줌)
+  6) Commit changes
+
+[방법 B] git 명령어 (조금 익숙하면)
+  LuaProtector 폴더에서:
+     git init
+     git add .
+     git commit -m "LuaProtector"
+     git branch -M main
+     git remote add origin https://github.com/내아이디/luaprotector.git
+     git push -u origin main
+
+
+##################################################
+# 2단계 — Render로 자동 배포 (무료, 24시간)
+##################################################
+  1) https://render.com 가입 (GitHub 계정으로 로그인하면 편함)
+  2) New +  →  Blueprint
+  3) 방금 만든 luaprotector repo 선택
+     → render.yaml 을 자동으로 읽어서 설정이 채워짐
+  4) LUAPROTECTOR_PASSWORD 칸에 원하는 관리자 비번 입력
+  5) Apply / Deploy
+  6) 몇 분 뒤 주소가 나옴:
+        https://luaprotector-xxxx.onrender.com
+     → 이게 공개된 사이트 주소! 전세계 접속 가능
+
+  * 로더 생성 탭에서 서버주소를 이 주소로 쓰면 됨
+  * 무료 플랜: 15분 미접속 시 잠들었다 다음 접속에 깨어남(첫 로딩 느림)
+  * 무료 플랜: 재배포하면 발급한 키가 초기화됨
+    (키 영구보관하려면 Render 유료 디스크나 외부 DB 필요)
+
+
+##################################################
+# 3단계 (선택) — 내 도메인 씌우기 (yourname.eu.org)
+##################################################
+  DEPLOY.txt 의 "방법 3" 참고.
+  요약: nic.eu.org 에서 무료 도메인 신청 → Cloudflare 에 연결 →
+        CNAME 으로 Render 주소를 가리키게 하면
+        https://luaprotector.eu.org 완성.
+
+
+--------------------------------------------------
+[ 꼭 지킬 것 ]
+--------------------------------------------------
+□ repo에 keys.json / .secret 올리지 말기 (.gitignore가 자동으로 막음)
+□ 관리자 비밀번호(LUAPROTECTOR_PASSWORD) 꼭 설정/변경
+□ 코드 수정하면 GitHub에 다시 올리기만 하면 Render가 자동 재배포함

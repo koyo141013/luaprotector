@@ -1,0 +1,11 @@
+# 파이썬 캐시
+__pycache__/
+*.pyc
+*.pyo
+
+# 비밀/런타임 생성물 (절대 업로드 금지)
+keysystem/.secret
+keysystem/keys.json
+keysystem/scripts/*.lua
+!keysystem/scripts/README.txt
+.env

@@ -1,0 +1,72 @@
+==================================================
+  LuaProtector 사이트 공개 가이드
+  (무료 도메인 + 24시간 호스팅)
+==================================================
+
+사이트를 남들도 쓰게 하려면 "호스팅"(서버를 계속 켜두는 것) +
+"도메인"(주소) 두 개가 필요해. 난이도별로 3가지 방법.
+
+
+##################################################
+# 방법 1 — ngrok (제일 빠름, 5분)   ★초보 추천
+##################################################
+내 PC에서 서버 켜두고 임시 공개 주소를 받는 방식.
+
+1) https://ngrok.com 가입 → ngrok.exe 다운로드
+2) 서버 켜기:
+      set LUAPROTECTOR_PASSWORD=원하는비번
+      py webserver.py
+3) 새 명령창에서:
+      ngrok http 5000
+4) 나오는 주소(https://xxxx.ngrok-free.app)를 친구에게 공유
+   * HTTPS 자동이라 안전함
+   * 단점: 내 PC 꺼지면 사이트도 꺼짐, 주소가 매번 바뀜
+
+
+##################################################
+# 방법 2 — 무료 호스팅 (PC 안 켜도 24시간)  ★실사용 추천
+##################################################
+Render.com 에 올리면 무료로 24시간 돌아가고 주소도 공짜로 줌.
+
+1) github.com 에 LuaProtector 폴더를 올림(repo 생성)
+2) https://render.com 가입 → New → Web Service → 그 repo 선택
+3) 설정:
+      Build Command:  pip install -r requirements.txt
+      Start Command:  waitress-serve --host=0.0.0.0 --port=$PORT webserver:app
+4) Environment(환경변수)에 추가:
+      LUAPROTECTOR_PASSWORD = 원하는비번
+5) 배포되면 무료 주소가 나옴:  https://luaprotector-xxxx.onrender.com
+
+   * 로더의 SERVER 주소도 이 주소로 바꿔야 함
+   * 무료 플랜은 15분 접속 없으면 잠들었다가 다음 접속 때 깨어남
+   * 주의: 무료 플랜은 재배포하면 keys.json 이 초기화됨
+     (키를 오래 보관하려면 유료 디스크나 외부 DB 필요)
+
+
+##################################################
+# 방법 3 — 무료 "내 도메인" 만들기 (eu.org)
+##################################################
+yourname.eu.org 같은 진짜 도메인을 공짜로 받는 방법.
+(방법 2의 Render 주소에 예쁜 도메인을 씌우는 개념)
+
+1) https://nic.eu.org 가입 → 도메인 신청 (예: luaprotector.eu.org)
+   * 사람이 수동 승인해서 며칠 걸릴 수 있음
+2) https://cloudflare.com 가입(무료) → 그 도메인 추가
+   → Cloudflare가 네임서버 2개를 알려줌
+3) nic.eu.org 도메인 설정에서 네임서버를 Cloudflare 것으로 변경
+4) Cloudflare DNS 에서 CNAME 추가:
+      이름: @ (또는 www)
+      값:   luaprotector-xxxx.onrender.com  (방법2의 Render 주소)
+5) 이제 https://luaprotector.eu.org 로 접속됨!
+
+   * Cloudflare가 HTTPS도 자동으로 붙여줌
+   * 내 PC로 직접 호스팅하고 싶으면 방법2 대신
+     Cloudflare Tunnel(무료)로 내 PC와 도메인을 연결하면 됨
+
+
+--------------------------------------------------
+[ 공개 시 보안 체크리스트 ]
+--------------------------------------------------
+□ 관리자 비밀번호 꼭 바꾸기 (LUAPROTECTOR_PASSWORD)
+□ HTTPS 쓰기 (ngrok/Cloudflare/Render 전부 자동)
+□ /verify 만 공개, 대시보드는 로그인으로 보호됨 (이미 적용됨)
