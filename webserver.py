@@ -15,6 +15,7 @@ LuaProtector - 웹 서버 (사이트 + 인증서버 올인원)
 import os
 import time
 import secrets
+import hashlib
 
 from flask import (Flask, request, jsonify, render_template,
                    session, redirect, url_for)
@@ -144,7 +145,8 @@ def api_scripts_obfuscate():
         return jsonify(ok=False, error="코드가 비어있어")
     try:
         result = vm_obfuscator.vm_obfuscate(code)   # VM 난독화
-        result = antitamper.wrap(result)            # 암호화 + 안티탬퍼
+        result = antitamper.wrap(result)            # 1차 암호화 + 안티탬퍼
+        result = antitamper.wrap(result)            # 2차 암호화 (이중 레이어)
     except vm_obfuscator.VMError as e:
         return jsonify(ok=False, error="VM 모드가 지원하지 않는 문법: %s" % e)
     except Exception as e:
@@ -165,16 +167,28 @@ def api_scripts_del(sid):
 
 # ======================================================= 키 관리 API
 def _key_view(key, info):
+    now = time.time()
     exp = info["expires"]
-    if not exp:
-        left = "무제한"
-    elif exp - time.time() <= 0:
-        left = "만료됨"
+    if exp and now > exp:
+        status = "expired"
+    elif info["hwid"]:
+        status = "used"
     else:
-        left = "%.1f일" % ((exp - time.time()) / 86400)
-    return {"key": key, "left": left, "hwid": info["hwid"] or "",
-            "note": info.get("note", ""), "script": info.get("script") or "",
-            "uses": info.get("uses", 0)}
+        status = "active"
+    # 키로부터 고정된 짧은 표시용 ID 생성
+    short = int(hashlib.md5(key.encode()).hexdigest(), 16) % 9000000 + 1000000
+    return {
+        "key": key,
+        "id": "#%d" % short,
+        "status": status,
+        "created": info.get("created", 0),
+        "expires": exp or 0,
+        "hwid": info["hwid"] or "",
+        "uses": info.get("uses", 0),
+        "last": info.get("last", 0),
+        "note": info.get("note", ""),
+        "script": info.get("script") or "",
+    }
 
 
 @app.route("/api/keys", methods=["GET"])

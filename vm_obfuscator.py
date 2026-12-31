@@ -846,8 +846,8 @@ def emit_const(c, skey):
                 return "(%d+%d)" % (a, n - a)
         return s
     if kind == "s":
-        # 문자열 상수도 바이트 배열로 암호화 -> DS() 로 복호화
-        nums = [(b + skey) % 256 for b in c[1].encode("utf-8")]
+        # 문자열 상수: 위치별 롤링키로 암호화 -> DS() 로 복호화
+        nums = [(b + skey + (idx + 1)) % 256 for idx, b in enumerate(c[1].encode("utf-8"))]
         return "DS({%s})" % ",".join(str(x) for x in nums)
     raise VMError("알 수 없는 상수")
 
@@ -1051,7 +1051,7 @@ def emit_program(compiler, remap, A, B, skey, heavy=True):
     sc.append("local RU8=%s and %s.readu8 or function(b,o) return string.byte(b[1],o+1) end" % (nbuffer, nbuffer))
     sc.append("local RM={%s}" % rm)
     sc.append("local OM={} for i=1,#RM do OM[(RM[i]-%d)%%256]=i end" % rmkey)
-    sc.append("local function DS(t) local r={} for i=1,#t do r[i]=%s((t[i]-%d)%%256) end return %s(r) end"
+    sc.append("local function DS(t) local r={} for i=1,#t do r[i]=%s((t[i]-%d-i)%%256) end return %s(r) end"
               % (nchar, skey, nconcat))
     sc.append("local PR={}")
     sc.extend(parts)

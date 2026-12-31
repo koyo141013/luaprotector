@@ -106,15 +106,20 @@
                     <button class="accent" onclick="addKey()">+ 발급</button>
                 </div>
             </div>
-            <div class="card">
-                <h3>발급된 키 <button class="ghost small" onclick="loadKeys()">↻ 새로고침</button></h3>
-                <table id="keytable">
-                    <thead>
-                        <tr><th>키</th><th>남은기간</th><th>기기</th><th>스크립트</th><th>사용</th><th>메모</th><th></th></tr>
-                    </thead>
-                    <tbody></tbody>
-                </table>
+            <!-- 통계 + 필터 -->
+            <div class="statrow">
+                <div class="stat active-filter" data-filter="all">
+                    <div class="snum" id="st_all">0</div><div class="slbl">모두</div></div>
+                <div class="stat" data-filter="active">
+                    <div class="snum sgreen" id="st_active">0</div><div class="slbl">● 활성</div></div>
+                <div class="stat" data-filter="used">
+                    <div class="snum sblue" id="st_used">0</div><div class="slbl">● 사용됨</div></div>
+                <div class="stat" data-filter="expired">
+                    <div class="snum sred" id="st_expired">0</div><div class="slbl">● 만료됨</div></div>
+                <button class="ghost small refresh-btn" onclick="loadKeys()">↻ 새로고침</button>
             </div>
+
+            <div id="keygrid" class="keygrid"></div>
             <div id="keys_msg" class="msg"></div>
         </section>
 

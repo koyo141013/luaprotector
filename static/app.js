@@ -156,32 +156,91 @@ async function fillScriptSelect() {
     sel.value = cur;
 }
 
-// ===== 키 관리 =====
+// ===== 키 관리 (NKIE 스타일 카드) =====
+let _keys = [];
+let _filter = "all";
+const STATUS_KO = { active: "활성", used: "사용됨", expired: "만료됨" };
+
+function relTime(ts) {
+    if (!ts) return "-";
+    let d = Date.now() / 1000 - ts;
+    if (d < 0) {
+        const a = -d;
+        if (a < 3600) return Math.round(a / 60) + "분 안에";
+        if (a < 86400) return Math.round(a / 3600) + "시간 안에";
+        return Math.round(a / 86400) + "일 안에";
+    }
+    if (d < 60) return "방금";
+    if (d < 3600) return Math.round(d / 60) + "분 전";
+    if (d < 86400) return Math.round(d / 3600) + "시간 전";
+    return Math.round(d / 86400) + "일 전";
+}
+function expLabel(k) {
+    if (!k.expires) return "무제한";
+    if (k.status === "expired") return "만료됨";
+    return relTime(k.expires);
+}
+function kcell(k, v) {
+    return "<div><div class='kk'>" + k + "</div><div class='kv'>" + v + "</div></div>";
+}
+
 async function loadKeys() {
     const res = await api("/api/keys", "GET");
-    const tb = document.querySelector("#keytable tbody");
-    tb.innerHTML = "";
-    if (!res.ok) return;
-    if (res.keys.length === 0) {
-        tb.innerHTML = "<tr><td colspan='7' style='color:var(--sub)'>발급된 키 없음</td></tr>";
+    _keys = res.ok ? res.keys : [];
+    const c = { all: _keys.length, active: 0, used: 0, expired: 0 };
+    _keys.forEach(k => c[k.status]++);
+    document.getElementById("st_all").textContent = c.all;
+    document.getElementById("st_active").textContent = c.active;
+    document.getElementById("st_used").textContent = c.used;
+    document.getElementById("st_expired").textContent = c.expired;
+    renderKeys();
+}
+
+function renderKeys() {
+    const grid = document.getElementById("keygrid");
+    const list = _filter === "all" ? _keys : _keys.filter(k => k.status === _filter);
+    if (list.length === 0) {
+        grid.innerHTML = "<div style='color:var(--sub);padding:20px'>키 없음 — 위에서 발급하세요</div>";
         return;
     }
-    res.keys.forEach(function (k) {
-        const tr = document.createElement("tr");
-        tr.innerHTML =
-            "<td class='key'>" + k.key + "</td>" +
-            "<td>" + k.left + "</td>" +
-            "<td>" + (k.hwid || "<span style='color:var(--sub)'>미등록</span>") + "</td>" +
-            "<td>" + (k.script ? escapeHtml(k.script) : "<span style='color:var(--sub)'>전체</span>") + "</td>" +
-            "<td>" + k.uses + "</td>" +
-            "<td>" + escapeHtml(k.note) + "</td>" +
-            "<td style='white-space:nowrap'>" +
-              "<button class='rst' onclick=\"resetKey('" + k.key + "')\">기기초기화</button>" +
-              "<button class='del' onclick=\"delKey('" + k.key + "')\">삭제</button>" +
-            "</td>";
-        tb.appendChild(tr);
+    grid.innerHTML = "";
+    list.forEach(function (k) {
+        const card = document.createElement("div");
+        card.className = "kcard";
+        card.innerHTML =
+            "<div class='kcard-head'><span class='kid'>" + k.id + "</span>" +
+              "<span class='kstatus " + k.status + "'>● " + STATUS_KO[k.status] + "</span></div>" +
+            "<div class='kkey'><code title='" + k.key + "'>" + k.key + "</code>" +
+              "<button title='복사' onclick=\"copyKey('" + k.key + "')\">📋</button></div>" +
+            "<div class='kinfo'>" +
+              kcell("만료", expLabel(k)) +
+              kcell("생성됨", relTime(k.created)) +
+              kcell("기기(HWID)", k.hwid || "미등록") +
+              kcell("실행 횟수", k.uses) +
+              kcell("스크립트", k.script ? escapeHtml(k.script) : "전체") +
+              kcell("메모", escapeHtml(k.note) || "-") +
+            "</div>" +
+            "<div class='kcard-actions'>" +
+              "<button onclick=\"resetKey('" + k.key + "')\">기기 초기화</button>" +
+              "<button class='kdel' onclick=\"delKey('" + k.key + "')\">삭제</button></div>";
+        grid.appendChild(card);
     });
 }
+
+function copyKey(key) {
+    navigator.clipboard.writeText(key);
+    msg("keys_msg", "키 복사됨 📋", true);
+}
+
+// 통계 카드 = 필터
+document.querySelectorAll(".stat").forEach(function (s) {
+    s.onclick = function () {
+        _filter = s.dataset.filter;
+        document.querySelectorAll(".stat").forEach(x => x.classList.remove("active-filter"));
+        s.classList.add("active-filter");
+        renderKeys();
+    };
+});
 
 async function addKey() {
     const days = document.getElementById("k_days").value;
