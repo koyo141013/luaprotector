@@ -309,24 +309,29 @@ def verify():
     hwid = request.args.get("hwid", "")
     sid = request.args.get("id", "")
 
+    # 로더가 loadstring 으로 바로 실행하므로, 에러도 '실행 가능한 Lua'로 반환
+    # warn 이 없는 환경(일반 Lua)에서도 안전하게 (warn or print)
+    def err(msg):
+        return '(warn or print)("[LuaProtector] %s")' % msg
+
     data = keygen.load()
     info = data.get(key)
     if not info:
-        return "ERROR:잘못된 키입니다"
+        return err("잘못된 키입니다")
     if info["expires"] and time.time() > info["expires"]:
-        return "ERROR:만료된 키입니다"
+        return err("만료된 키입니다")
     if info.get("script") and info["script"] != sid:
-        return "ERROR:이 키로는 다른 스크립트를 쓸 수 없습니다"
+        return err("이 키로는 다른 스크립트를 쓸 수 없습니다")
     if not info["hwid"]:
         info["hwid"] = hwid
     elif info["hwid"] != hwid:
-        return "ERROR:다른 기기에 등록된 키입니다"
+        return err("다른 기기에 등록된 키입니다")
 
     # 키 소유자의 스크립트 폴더에서 찾기
     sdir = os.path.join(SCRIPTS_DIR, owner_id(info.get("owner"))) if info.get("owner") else SCRIPTS_DIR
     path = os.path.join(sdir, os.path.basename(sid) + ".lua")
     if not os.path.exists(path):
-        return "ERROR:스크립트를 찾을 수 없습니다"
+        return err("스크립트를 찾을 수 없습니다")
 
     info["uses"] = info.get("uses", 0) + 1
     info["last"] = time.time()
