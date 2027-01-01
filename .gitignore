@@ -6,6 +6,8 @@ __pycache__/
 # 비밀/런타임 생성물 (절대 업로드 금지)
 keysystem/.secret
 keysystem/keys.json
+keysystem/users.json
 keysystem/scripts/*.lua
+keysystem/scripts/*/
 !keysystem/scripts/README.txt
 .env

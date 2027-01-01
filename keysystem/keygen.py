@@ -33,7 +33,7 @@ def save(data):
         json.dump(data, f, indent=2, ensure_ascii=False)
 
 
-def gen_key(days=30, note="", script=None):
+def gen_key(days=30, note="", script=None, owner=None):
     key = "LP-" + secrets.token_hex(8).upper()
     data = load()
     data[key] = {
@@ -42,6 +42,7 @@ def gen_key(days=30, note="", script=None):
         "note": note,
         "created": time.time(),
         "script": script or None,   # None 이면 아무 스크립트나 허용
+        "owner": owner,             # 이 키의 소유 계정(이메일)
         "uses": 0,                  # 인증 성공 횟수
         "last": 0,                  # 마지막 사용 시각
     }

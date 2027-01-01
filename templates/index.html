@@ -8,12 +8,15 @@
 </head>
 <body>
     <header>
-        <div class="brand">
+        <a class="brand" href="/" style="text-decoration:none">
             <span class="logo">🛡</span>
             <span class="title">LuaProtector</span>
             <span class="sub">Lua / Luau 스크립트 보호기</span>
+        </a>
+        <div style="display:flex;align-items:center;gap:12px">
+            {% if user %}<span class="sub" style="font-size:13px">{{ user }}</span>{% endif %}
+            <a href="/logout" class="logout">로그아웃</a>
         </div>
-        <a href="/logout" class="logout">로그아웃</a>
     </header>
 
     <nav class="tabs">

@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>LuaProtector · 계정 만들기</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='landing.css') }}">
+</head>
+<body>
+    <nav class="top">
+        <a class="logo" href="/"><span class="ic">🛡</span> LuaProtector</a>
+    </nav>
+    <div class="auth-wrap">
+        <form class="auth-card" method="POST">
+            <div class="ic">🛡</div>
+            <h1>계정 만들기</h1>
+            <div class="desc">이메일과 비밀번호로 가입</div>
+            {% if error %}<div class="auth-err">{{ error }}</div>{% endif %}
+            <label>이메일</label>
+            <input type="email" name="email" placeholder="이메일을 입력하세요" autofocus>
+            <label>비밀번호</label>
+            <input type="password" name="pw" placeholder="최소 8글자">
+            <button class="btn btn-primary" type="submit">가입 →</button>
+            <div class="auth-foot">이미 계정이 있나요? <a href="/login">로그인</a></div>
+        </form>
+    </div>
+</body>
+</html>
