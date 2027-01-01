@@ -963,6 +963,38 @@ def _insert_nops(fs, rate):
     fs.code = new
 
 
+def _insert_opaque(fs, rate):
+    """제어흐름 난독화: 라이브 불투명 조건문(항상 참) + 죽은 코드 블록 삽입.
+
+    함수 진입 시 랜덤 seed 로컬을 심고, 본문 곳곳에
+      if seed==SEED then <계속> else <죽은 junk> end
+    형태를 넣는다. seed==SEED 는 항상 참이라 실행은 동일하지만,
+    디컴파일러는 죽은 분기를 분석해야 하고 실행 순서가 복잡해진다.
+    (스택 중립 + 제어흐름 중립이라 어디에 넣어도 실행 결과 불변)
+    """
+    seed_slot = fs.maxlocals
+    fs.maxlocals += 1
+    seed_cidx = len(fs.consts)
+    fs.consts.append(("n", str(_random.randint(10000, 9999999))))
+    # 진입 시 seed 초기화
+    init = [("I", NEWCELL, [seed_slot + 1]),
+            ("I", PUSHK, [seed_cidx + 1]),
+            ("I", SETLOCAL, [seed_slot + 1])]
+    out = list(init)
+    for item in fs.code:
+        out.append(item)
+        if item[0] == "I" and item[1] not in (RETURN, JMP) and _random.random() < rate:
+            real = Label()
+            out.append(("I", GETLOCAL, [seed_slot + 1]))   # seed
+            out.append(("I", PUSHK, [seed_cidx + 1]))       # SEED
+            out.append(("I", EQ, []))                       # seed==SEED -> 항상 true
+            out.append(("I", JMPIF, [real]))                # 항상 real 로 점프
+            for _ in range(_random.randint(1, 4)):          # 죽은 junk
+                out.append(("I", NOP, []))
+            out.append(("L", real))
+    fs.code = out
+
+
 import re as _re
 
 # 랜덤화할 VM 내부 구조 이름들 (의미 없는 짧은 이름으로 치환)
@@ -1010,10 +1042,12 @@ def emit_program(compiler, remap, A, B, skey, heavy=True):
     ngetmeta = _rname(used); ndebug = _rname(used); ntype = _rname(used)
     nbit = _rname(used); npack = _rname(used)
 
-    # 더미 NOP 삽입 (heavy 모드)
+    # 제어흐름 난독화 + 더미 NOP (heavy 모드)
+    # CFF 는 유지하되 비율을 낮춰 실행 속도 오버헤드 최소화
     if heavy:
         for fs in compiler.protos:
-            _insert_nops(fs, 0.5)
+            _insert_opaque(fs, 0.08)
+            _insert_nops(fs, 0.12)
 
     # 핸들러 본문: 별칭 적용 + code[x] -> RD(x) (버퍼에서 즉시 복호화)
     bodies = {}
@@ -1073,7 +1107,7 @@ def emit_program(compiler, remap, A, B, skey, heavy=True):
 
     # 가짜 함수들을 최상위 스코프에 흩뿌림 (절대 호출 안 됨, 분석 교란용)
     if heavy:
-        decoys = _gen_decoys(used, _random.randint(16, 26))
+        decoys = _gen_decoys(used, _random.randint(8, 12))
         exec_i = next(i for i, l in enumerate(sc) if "(pid,up,args,nargs)" in l)
         for d in decoys:
             p = _random.randint(5, exec_i)
